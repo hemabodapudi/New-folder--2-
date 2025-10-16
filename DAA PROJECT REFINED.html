@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Cost-Optimized Travel Planner - Shortest Path</title>
+<style>
+  body {
+    font-family: Arial, sans-serif;
+    margin: 20px;
+    background: #eef4f9;
+    color: #333;
+  }
+  h1 {
+    color: #0056b3;
+    margin-bottom: 10px;
+    text-align: center;
+  }
+  p.description {
+    max-width: 640px;
+    margin: 0 auto 20px;
+    font-size: 16px;
+    line-height: 1.5;
+    color: #555;
+  }
+  textarea, input[type="text"], input[type="number"] {
+    width: 100%;
+    font-family: monospace;
+    font-size: 14px;
+    padding: 8px;
+    margin-bottom: 15px;
+    box-sizing: border-box;
+  }
+  .container {
+    max-width: 640px;
+    margin: auto;
+    background: white;
+    padding: 20px 25px 35px 25px;
+    box-shadow: 0 2px 10px rgb(0 0 0 / 0.1);
+  }
+  label {
+    font-weight: bold;
+  }
+  button {
+    background-color: #0056b3;
+    border: none;
+    color: white;
+    padding: 12px 30px;
+    font-size: 16px;
+    cursor: pointer;
+    border-radius: 4px;
+    margin: 10px 0 20px;
+    width: 100%;
+  }
+  button:hover {
+    background-color: #003974;
+  }
+  #output {
+    font-size: 18px;
+    font-weight: bold;
+    white-space: pre-wrap;
+    color: #202020;
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <h1>Cost-Optimized Travel Planner (TSP Solver)</h1>
+  <p class="description">
+    Enter the list of cities and their distance matrix below.<br>
+    The solver finds the shortest path visiting each city once and returning to the start.<br>
+    The result shows the best route and the total distance.
+  </p>
+
+  <label for="cities">City names (comma separated):</label>
+  <input type="text" id="cities" placeholder="Hyderabad, Delhi, Mumbai, Chennai, Bangalore" />
+
+  <label for="distances">Distance matrix (rows separated by newline, columns by comma):</label>
+  <textarea id="distances" placeholder="Example for 5 cities:
+0,1560,710,630,570
+1560,0,1420,1750,2150
+710,1420,0,1040,840
+630,1750,1040,0,350
+570,2150,840,350,0"></textarea>
+
+  <button onclick="solveTSP()">Solve TSP - Find Shortest Path</button>
+
+  <div id="output"></div>
+</div>
+
+<script>
+// Parse user inputs and validate
+function parseInput() {
+  const cities = document.getElementById('cities').value.trim().split(',').map(c => c.trim());
+  const distRows = document.getElementById('distances').value.trim().split('\n').map(r => r.trim());
+  if (cities.length === 0 || (cities.length === 1 && cities[0] === "")) {
+    alert("Please enter city names.");
+    return null;
+  }
+  if (distRows.length !== cities.length) {
+    alert("Distance matrix row count must match number of cities.");
+    return null;
+  }
+  const distances = [];
+  for (const row of distRows) {
+    const cols = row.split(',').map(Number);
+    if (cols.length !== cities.length) {
+      alert("Distance matrix column count must match number of cities.");
+      return null;
+    }
+    distances.push(cols);
+  }
+  return { cities, distances };
+}
+
+// Calculate total distance of route (closed tour)
+function routeDistance(route, dist) {
+  let total = 0;
+  for (let i = 0; i < route.length - 1; i++) {
+    total += dist[route[i]][route[i+1]];
+  }
+  total += dist[route[route.length - 1]][route[0]]; // return to start
+  return total;
+}
+
+// Generate permutations (Heap's algorithm)
+function* permute(arr, n=arr.length) {
+  if (n <= 1) yield arr.slice();
+  else {
+    for (let i = 0; i < n; i++) {
+      yield* permute(arr, n-1);
+      const j = n % 2 ? 0 : i;
+      [arr[n-1], arr[j]] = [arr[j], arr[n-1]];
+    }
+  }
+}
+
+function solveTSP() {
+  const input = parseInput();
+  if (!input) return;
+
+  const { cities, distances } = input;
+  const n = cities.length;
+  const cityIndices = [];
+  for (let i = 1; i < n; i++) cityIndices.push(i); // Fix first city index 0 as start
+
+  let minDist = Infinity;
+  let bestRoute = null;
+
+  // Check all permutations
+  for (const perm of permute(cityIndices)) {
+    const route = [0, ...perm];
+    const dist = routeDistance(route, distances);
+    if (dist < minDist) {
+      minDist = dist;
+      bestRoute = route;
+    }
+  }
+
+  // Format output
+  const outputDiv = document.getElementById('output');
+  if (bestRoute) {
+    const routeStr = bestRoute.map(i => cities[i]).join(" → ") + " → " + cities[bestRoute[0]];
+    outputDiv.textContent = `Shortest Path:\n${routeStr}\n\nTotal Distance: ${minDist.toFixed(2)} units`;
+  } else {
+    outputDiv.textContent = "No solution found.";
+  }
+}
+</script>
+
+</body>
+</html>
